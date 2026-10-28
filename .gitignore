@@ -1,0 +1,28 @@
+# Python and local environments
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+
+# Generated datasets, renders, and model weights
+/data/
+/models/
+/runs/
+*.blend1
+*.blend2
+
+# Operating system files
+.DS_Store
+Thumbs.db

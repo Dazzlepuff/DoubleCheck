@@ -1,0 +1,47 @@
+name: Implementation task
+description: A bounded task completed through a reviewed pull request.
+title: "DC-XXX - "
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective and scope
+      description: State the behavior, milestone and category. Reserve a unique DC identifier.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and ownership
+      description: Link blocking issues; name an implementer and reviewer when Ready.
+    validations:
+      required: true
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation and target files
+      description: Describe algorithm/API, files, configuration, errors and shared contracts.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Use measurable checkboxes including relevant uncertainty/failure behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Tests and demonstration
+      description: Include commands, fixtures/hardware and expected evidence. Keep bulk data outside Git.
+    validations:
+      required: true
+  - type: checkboxes
+    id: completion
+    attributes:
+      label: Definition of done
+      options:
+        - label: Acceptance criteria pass and verification evidence is included in the PR.
+        - label: Documentation, configuration and affected contracts are updated.
+        - label: Required CI passes, a teammate reviews and the PR merges into main.
