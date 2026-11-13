@@ -1,0 +1,87 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=0.7in,top=0.58in,bottom=0.62in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\definecolor{ink}{HTML}{202B38}
+\definecolor{accent}{HTML}{285268}
+\definecolor{muted}{HTML}{57636C}
+\hypersetup{colorlinks=true,urlcolor=accent,pdftitle={DoubleCheck -- Project Update 1},
+  pdfauthor={Jay Bhatia, Ashley Bui, Owen Chilson, David Devney, Sahar Atie}}
+\urlstyle{same}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\linespread{1.025}
+\color{ink}
+\newcommand{\sectionlabel}[1]{\par\vspace{6pt}{\sffamily\bfseries\small\color{accent}#1}\par\vspace{1pt}}
+
+\begin{document}
+
+{\sffamily\small\color{muted}CSCI 441/541 \hfill PROJECT UPDATE 1: RESEARCH QUESTIONS}\par
+\vspace{8pt}
+{\sffamily\bfseries\fontsize{25}{29}\selectfont DoubleCheck}\par
+\vspace{2pt}
+{\sffamily\large CNN-Based Chess Piece Recognition}\par
+\vspace{7pt}
+{\small Jay Bhatia\enspace\textbullet\enspace Ashley Bui\enspace\textbullet\enspace Owen Chilson\enspace\textbullet\enspace David Devney\enspace\textbullet\enspace Sahar Atie}\par
+{\small\color{muted}Everyone contributed equally.}\par
+\vspace{5pt}
+{\color{accent}\hrule height 0.7pt}
+
+\sectionlabel{PROBLEM STATEMENT}
+Turning a photo of a physical chessboard into a digital position requires
+identifying each piece's type, color, and location. Camera angles, differences
+in piece styles, and pieces blocking one another make this task difficult.
+DoubleCheck will use a convolutional neural network (CNN) to detect the twelve
+piece classes based on type and color. This is the first step toward building
+a digital board from a photo. We will study how well a model trained on synthetic
+images works on physical chess sets. We will also compare detection accuracy and
+prediction speed across model sizes. This phase will focus on still images.
+
+\sectionlabel{RESEARCH QUESTIONS}
+\begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=0.47in,labelsep=7pt,
+  itemsep=5pt,topsep=2pt,parsep=0pt]
+  \item How accurately can a CNN identify and locate the twelve piece classes
+  in synthetic test images and photos of physical chessboards?
+  \item How does CNN model size affect detection accuracy and prediction speed
+  when models are trained and tested on the same data?
+\end{enumerate}
+
+\sectionlabel{DATASET AND REASON FOR SELECTION}
+We will use the publicly available \emph{Chess Pieces and Board Detection
+(10k images)} dataset, published on Kaggle by \texttt{taroshg}. It contains
+10,000 images rendered in Blender at $1000\times1000$ resolution. A SQLite
+database stores labels for piece type and color, bounding boxes, and four board
+corner coordinates for each image. The images show different camera angles,
+board styles, piece styles, and surface materials.
+
+We chose this dataset because its labels support training a piece detector and
+mapping pieces to a board. Using an existing dataset also saves the work of
+creating and labeling a large training set. Its range of camera angles and piece
+styles lets us test detection across different scenes. Testing on real photos
+will show how well the model works beyond the rendered images used for training.
+
+\sectionlabel{EXPERIMENTAL PLAN}
+We will check the labels and divide the dataset into training, validation, and
+test sets. Related or nearly identical images will stay in the same set to
+reduce data leakage. We will also label a small set of real board photos and use
+it only for testing. These photos will not be used to train the model or choose
+its settings. We will compare small and large versions of the same CNN detector
+using the same data splits, image size, and training schedule. We will report
+precision, recall, mean average precision, and results for each piece class.
+Prediction time will be measured on the same hardware.
+
+\sectionlabel{AI USE DISCLOSURE}
+ChatGPT was used to assist with LaTeX formatting and professional wording. All submitted work reflects our group's understanding, voice, and academic reasoning. 
+
+\vfill
+{\footnotesize\color{muted}\textbf{Dataset source:}\enspace
+\url{https://www.kaggle.com/datasets/taroshg/chess-pieces-and-board-detection}}
+
+\end{document}
