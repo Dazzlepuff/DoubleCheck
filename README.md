@@ -31,6 +31,18 @@ The dataset contains 10,000 synthetic chess images generated using Blender at 10
 
 We will divide the data into training, validation, and test sets, keeping related or nearly identical images in the same set to reduce data leakage. A small set of separately labeled real-board photos will be used only for testing.
 
+## View Dataset Annotations
+
+Extract the Kaggle dataset into `data/`, then run:
+
+```powershell
+py -m pip install "Pillow>=10.1"
+py scripts/view_annotations.py data/dataset.db data/data/IMAGE.png IMAGE_ID
+```
+
+Replace the image path and `IMAGE_ID` with a matching file and its `img_id` from
+the database. Piece boxes are green and board corners are cyan.
+
 ## Tools and Technologies
 
 - Python and a local development environment
