@@ -16,7 +16,7 @@ htmlcov/
 .vscode/
 .idea/
 
-# Generated datasets, renders, and model weights
+# Downloaded datasets and training output
 /data/
 /models/
 /runs/

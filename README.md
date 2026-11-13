@@ -31,6 +31,24 @@ The dataset contains 10,000 synthetic chess images generated using Blender at 10
 
 We will divide the data into training, validation, and test sets, keeping related or nearly identical images in the same set to reduce data leakage. A small set of separately labeled real-board photos will be used only for testing.
 
+## View Dataset Annotations
+
+Download the dataset into the ignored `data/` folder:
+
+```powershell
+py -m pip install kagglehub "Pillow>=10.1"
+py -c "import kagglehub; print(kagglehub.dataset_download('taroshg/chess-pieces-and-board-detection', output_dir='data/chess-pieces-and-board-detection'))"
+```
+
+Show the annotations for image `0.png`, which has image ID `0`:
+
+```powershell
+py scripts/view_annotations.py data/chess-pieces-and-board-detection/dataset.db data/chess-pieces-and-board-detection/data/0.png 0
+```
+
+Piece boxes are green and board corners are cyan. The script converts the
+dataset's normalized coordinates into image pixels.
+
 ## Tools and Technologies
 
 - Python and a local development environment
