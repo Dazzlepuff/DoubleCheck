@@ -1,10 +1,10 @@
-# CSCI 441/541 ? Chess Piece Detection Using CNN
+# CSCI 441/541 - Chess Piece Detection Using CNN
 
 ## Project Overview
 
 DoubleCheck is our group project for the CSCI 441/541 Artificial Intelligence and Neural Networks course at St. Cloud State University.
 
-The goal of our project is to research and implement a Convolutional Neural Network (CNN) that can detect chess pieces and locate chessboards in images.
+The goal of our project is to design, build, and train a Convolutional Neural Network (CNN) from scratch using TensorFlow/Keras. We will combine piece recognition with chessboard detection and square mapping to reconstruct a digital board from an image.
 
 We will use an existing Kaggle dataset containing approximately 10,000 computer-generated chess images. Our team will use the provided images and annotations rather than generate a new training dataset.
 
@@ -14,7 +14,7 @@ We will use an existing Kaggle dataset containing approximately 10,000 computer-
 
 **Research Focus:** Object Detection
 
-Our objective is to train a neural network to identify and locate chess pieces in images. Unlike basic image classification, object detection identifies objects and determines their locations using bounding boxes.
+Our objective is to identify each piece's type, color, and board square. Our research recommends starting with a bounding-box detector because its training targets match the dataset's documented labels. Our team will define the CNN architecture and train it from scratch in TensorFlow/Keras. See [our approach comparison](docs/research.md) for the recommendation and the remaining label checks needed for reliable square mapping.
 
 Our research questions are:
 
@@ -27,37 +27,42 @@ Our research questions are:
 
 **Source:** [Kaggle Dataset](https://www.kaggle.com/datasets/taroshg/chess-pieces-and-board-detection)
 
-The dataset contains 10,000 synthetic chess images generated using Blender at 1000 ? 1000 resolution. A SQLite database stores piece type and color labels, bounding boxes, and four labeled board-corner coordinates for each image.
+The dataset contains 10,000 synthetic chess images generated using Blender at 1000 x 1000 resolution. A SQLite database stores piece type and color labels, bounding boxes, and four labeled board-corner coordinates for each image.
 
 We will divide the data into training, validation, and test sets, keeping related or nearly identical images in the same set to reduce data leakage. A small set of separately labeled real-board photos will be used only for testing.
 
 ## Tools and Technologies
 
 - Python and a local development environment
-- Convolutional Neural Networks (CNN)
-- YOLO Object Detection
-- PyTorch / Ultralytics
+- TensorFlow / Keras for a CNN built from scratch
+- OpenCV for board detection and perspective correction
+- NumPy for image and coordinate processing
 - Kaggle
 - GitHub
 
 ## Project Steps
 
-1. Download and examine the chess image dataset.
-2. Prepare the images and annotations and create training, validation, and test splits.
-3. Research CNN-based object detection techniques.
-4. Train small and large versions of the same YOLO model using the same data splits, image size, and training schedule.
-5. Test the models on unseen synthetic images and a separate set of real-board photos.
-6. Compare detection accuracy and prediction speed and document the results.
+1. [Research piece detection approaches](https://github.com/Dazzlepuff/DoubleCheck/issues/20) and choose an approach that fits a CNN built from scratch.
+2. [Define the pipeline and data formats](https://github.com/Dazzlepuff/DoubleCheck/issues/21), including piece labels, coordinates, and module inputs and outputs.
+3. [Set up the Python environment](https://github.com/Dazzlepuff/DoubleCheck/issues/22) with TensorFlow/Keras, OpenCV, and NumPy.
+4. [Inspect the chosen dataset](https://github.com/Dazzlepuff/DoubleCheck/issues/23), verify its labels and license, and document how to obtain it.
+5. [Implement data loading and preprocessing](https://github.com/Dazzlepuff/DoubleCheck/issues/24) and create training, validation, and test sets.
+6. [Detect and align the board](https://github.com/Dazzlepuff/DoubleCheck/issues/25) using its corners and an OpenCV perspective transform.
+7. [Build and train the CNN](https://github.com/Dazzlepuff/DoubleCheck/issues/26), then save and reload the trained model.
+8. [Map predictions to squares](https://github.com/Dazzlepuff/DoubleCheck/issues/27) from a1 to h8.
+9. [Export FEN piece-placement notation](https://github.com/Dazzlepuff/DoubleCheck/issues/28) from the reconstructed board.
+10. [Evaluate unseen images](https://github.com/Dazzlepuff/DoubleCheck/issues/29) and compare accuracy and prediction speed across CNN sizes.
+11. [Integrate the image-to-board pipeline](https://github.com/Dazzlepuff/DoubleCheck/issues/30) into a working demonstration.
 
 ## Expected Results
 
-The trained models should be able to locate chess pieces in new images and display bounding boxes around detected objects. This is the first step toward reconstructing a digital board from a photo.
+Our system should take a chessboard image, identify the pieces and their squares, and output a digital board with FEN piece-placement notation. Piece placement alone does not establish whose turn it is or the other game-state fields in a full FEN string.
 
-We will evaluate performance using precision, recall, mean Average Precision (mAP), and results for each piece class. We will also measure prediction time on the same hardware to compare model sizes.
+We will measure piece identification accuracy, correct-square accuracy, and prediction time, with results for each piece class. If we choose a bounding-box detector, we will also report detection precision, recall, and mean Average Precision (mAP). We will compare CNN sizes using the same data splits, image size, training schedule, and evaluation hardware.
 
 ## Project Status
 
-**In Progress ? Dataset Selection and Project Setup**
+**In Progress - Dataset Selection and Project Setup**
 
 ## Team
 
@@ -69,4 +74,4 @@ We will evaluate performance using precision, recall, mean Average Precision (mA
 
 St. Cloud State University
 
-CSCI 441/541 ? Artificial Intelligence and Neural Networks
+CSCI 441/541 - Artificial Intelligence and Neural Networks
