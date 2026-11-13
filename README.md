@@ -33,15 +33,21 @@ We will divide the data into training, validation, and test sets, keeping relate
 
 ## View Dataset Annotations
 
-Extract the Kaggle dataset into `data/`, then run:
+Download the dataset into the ignored `data/` folder:
 
 ```powershell
-py -m pip install "Pillow>=10.1"
-py scripts/view_annotations.py data/dataset.db data/data/IMAGE.png IMAGE_ID
+py -m pip install kagglehub "Pillow>=10.1"
+py -c "import kagglehub; print(kagglehub.dataset_download('taroshg/chess-pieces-and-board-detection', output_dir='data/chess-pieces-and-board-detection'))"
 ```
 
-Replace the image path and `IMAGE_ID` with a matching file and its `img_id` from
-the database. Piece boxes are green and board corners are cyan.
+Show the annotations for image `0.png`, which has image ID `0`:
+
+```powershell
+py scripts/view_annotations.py data/chess-pieces-and-board-detection/dataset.db data/chess-pieces-and-board-detection/data/0.png 0
+```
+
+Piece boxes are green and board corners are cyan. The script converts the
+dataset's normalized coordinates into image pixels.
 
 ## Tools and Technologies
 

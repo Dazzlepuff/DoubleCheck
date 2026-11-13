@@ -29,15 +29,19 @@ def main():
         parser.error(f"No annotations found for image ID {args.image_id}")
 
     image = Image.open(args.image).convert("RGB")
+    width, height = image.size
     draw = ImageDraw.Draw(image)
     font = ImageFont.load_default(size=16)
 
     for name, xmin, ymin, xmax, ymax in pieces:
-        draw.rectangle((xmin, ymin, xmax, ymax), outline="lime", width=3)
-        draw.text((xmin, ymin), name, fill="lime", font=font,
+        # Piece boxes use normalized image coordinates.
+        box = (xmin * width, ymin * height, xmax * width, ymax * height)
+        draw.rectangle(box, outline="lime", width=3)
+        draw.text(box[:2], name, fill="lime", font=font,
                   stroke_width=1, stroke_fill="black")
 
-    points = {square: (x, y) for square, x, y in corners}
+    # Board corners use normalized coordinates with Y pointing upward.
+    points = {square: (x * width, (1 - y) * height) for square, x, y in corners}
     order = ("a1", "a8", "h8", "h1", "a1")
     if all(square in points for square in order):
         draw.line([points[square] for square in order], fill="cyan", width=3)
