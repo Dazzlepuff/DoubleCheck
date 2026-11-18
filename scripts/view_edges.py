@@ -61,8 +61,8 @@ def main():
                        help="Draw filtered lines and estimated corners")
     modes.add_argument("--grid", dest="mode", action="store_const", const="grid",
                        help="Draw all 64 squares with light and dark shading")
-    modes.add_argument("--warp", dest="mode", action="store_const", const="warp",
-                       help="Save a straightened 512-by-512 board image")
+    parser.add_argument("--warp", action="store_true",
+                        help="Straighten the board with a one-square margin, optionally with an overlay")
     args = parser.parse_args()
 
     gray = cv2.imread(args.image, cv2.IMREAD_GRAYSCALE)
@@ -72,25 +72,27 @@ def main():
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
     edges = cv2.Canny(blurred, 50, 150)
     result = edges
-    if args.mode:
+    if args.mode or args.warp:
         image = cv2.imread(args.image, cv2.IMREAD_COLOR)
         if image is None:
             parser.error(f"Could not read image: {args.image}")
         segments = find_lines(edges)
-        if args.mode == "lines":
-            result = draw_lines(image, segments)
-        else:
+        if args.mode != "lines" or args.warp:
             board = estimate_board(gray, edges, segments)
             if board is None:
                 parser.exit(1, "Could not estimate the board corners.\n")
             corners, segments = board
-            if args.mode == "grid":
-                intersections, light = board_grid(gray, corners)
-                result = draw_grid(image, intersections, light)
-            elif args.mode == "warp":
-                result = warp_board(image, corners)
-            else:
-                result = draw_board(image, corners, segments)
+
+        result = image
+        if args.mode == "lines":
+            result = draw_lines(image, segments)
+        elif args.mode == "grid":
+            intersections, light = board_grid(gray, corners)
+            result = draw_grid(image, intersections, light)
+        elif args.mode == "board":
+            result = draw_board(image, corners, segments)
+        if args.warp:
+            result = warp_board(result, corners)
 
     try:
         saved = cv2.imwrite(args.output, result)

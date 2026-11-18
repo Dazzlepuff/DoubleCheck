@@ -14,9 +14,10 @@ def project(points, transform):
 
 
 def warp_board(image, corners):
-    """Return a 512-by-512 view of the playing area."""
-    size = 512
-    target = (size - 1) * UNIT_SQUARE
+    """Straighten the board with one square of image margin on each side."""
+    square_size = 64
+    size = 10 * square_size
+    target = BOARD_CORNERS * square_size + square_size
     transform = cv2.getPerspectiveTransform(corners, target)
     return cv2.warpPerspective(image, transform, (size, size))
 
