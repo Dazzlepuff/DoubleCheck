@@ -49,6 +49,31 @@ py scripts/view_annotations.py data/chess-pieces-and-board-detection/dataset.db 
 Piece boxes are green and board corners are cyan. The script converts the
 dataset's normalized coordinates into image pixels.
 
+## Detect and Straighten the Board
+
+```powershell
+py -m pip install opencv-python
+py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/edges-0.png
+py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/lines-0.png --lines
+py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/board-0.png --board
+py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/grid-0.png --grid
+py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-0.png --warp
+```
+
+The script saves an edge map by default. `--lines` draws all straight-line
+candidates in red, including background lines. `--board` keeps the lines that
+fit the checker pattern, marks the four estimated corners in yellow, and prints
+their pixel coordinates in order around the board.
+
+`--grid` projects all 64 squares onto the original image. The tint shows the
+inferred tile color based on the brightness of the two alternating groups.
+`--warp` saves a 512×512 view of the playing area. Its orientation follows the
+detected corner order. Assigning chess coordinates such as `a1` is a later step.
+
+When there is too little evidence for a grid, the script reports an error.
+See the [debug notes](docs/debug/board-corners/README.md) for two examples and
+their fixes.
+
 ## Tools and Technologies
 
 - Python and a local development environment
@@ -80,7 +105,7 @@ We will measure piece identification accuracy, correct-square accuracy, and pred
 
 ## Project Status
 
-**In Progress - Dataset Selection and Project Setup**
+**In Progress - Board detection and alignment are implemented.**
 
 ## Team
 
