@@ -58,6 +58,8 @@ py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/l
 py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/board-0.png --board
 py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/grid-0.png --grid
 py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-0.png --warp
+py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-lines-0.png --warp --lines
+py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-grid-0.png --warp --grid
 ```
 
 The script saves an edge map by default. `--lines` draws all straight-line
@@ -67,8 +69,16 @@ their pixel coordinates in order around the board.
 
 `--grid` projects all 64 squares onto the original image. The tint shows the
 inferred tile color based on the brightness of the two alternating groups.
-`--warp` saves a 512×512 view of the playing area. Its orientation follows the
-detected corner order. Assigning chess coordinates such as `a1` is a later step.
+`--warp` saves a 640×640 image. The 8×8 playing area stays centered at 64 pixels
+per square, with one square of margin from the original photo on each side to
+show pieces that extend past the board in the image. Areas outside the photo
+appear black. The orientation follows the detected corner order. Assigning
+chess coordinates such as `a1` is a later step.
+
+Combine `--warp` with one overlay. `--warp --lines` draws the red segments that
+fit the board. `--warp --grid` draws all 64 squares with tile shading.
+`--warp --board` shows the filtered segments and estimated corners. Printed
+corner coordinates still refer to the original image.
 
 When there is too little evidence for a grid, the script reports an error.
 See the [debug notes](docs/debug/board-corners/README.md) for two examples and
