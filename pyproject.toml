@@ -7,10 +7,24 @@ name = "doublecheck"
 version = "0.1.0"
 description = "Recognize physical chess positions from images."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "kagglehub>=1.0.3,<2",
+    "numpy>=1.26,<3",
+    "opencv-python>=4.10,<5",
+    "Pillow>=10.1,<13",
+    "requests>=2.32,<3",
+    "tensorflow>=2.20,<2.21",
+]
+
+[project.scripts]
+doublecheck-setup = "doublecheck.setup:main"
 
 [project.optional-dependencies]
 dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
