@@ -31,19 +31,106 @@ The dataset contains 10,000 synthetic chess images generated using Blender at 10
 
 We will divide the data into training, validation, and test sets, keeping related or nearly identical images in the same set to reduce data leakage. A small set of separately labeled real-board photos will be used only for testing.
 
-## View Dataset Annotations
+## Setup
 
-Download the dataset into the ignored `data/` folder:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) once.
+On Windows PowerShell:
 
 ```powershell
-py -m pip install kagglehub "Pillow>=10.1"
-py -c "import kagglehub; print(kagglehub.dataset_download('taroshg/chess-pieces-and-board-detection', output_dir='data/chess-pieces-and-board-detection'))"
+winget install --id astral-sh.uv --exact
 ```
+
+Open a new terminal after installing uv. On macOS or Linux, use the installer
+in the linked uv documentation. Clone this repository, open its root directory,
+and run:
+
+```powershell
+uv run --locked doublecheck-setup
+```
+
+uv finds or downloads Python 3.11, creates `.venv/`, and installs this project
+with the exact dependencies in `uv.lock`. The setup command runs a small
+TensorFlow/Keras computation, checks OpenCV and Pillow, downloads **dataset
+version 1**, and validates its SQLite annotations and 10,000 image filenames.
+It also verifies that one PNG can be decoded. Existing validated data is reused
+on subsequent runs. You do not need to activate the environment.
+
+**Storage:** Kaggle lists about 16 GB of dataset files. Allow at least 35 GB free
+for the archive, extracted files, and Python packages. The first setup can take
+a while. A temporary cache beside the dataset preserves interrupted downloads.
+Setup retries connection failures three times; if it still fails, rerun the
+same command to resume. After extraction and validation, files are moved into
+place without making a second copy, and KaggleHub removes the archive.
+Images and annotations go into the ignored
+`data/chess-pieces-and-board-detection/` folder. SQLite is included with Python;
+there is no database server to install.
+
+To install and verify just the Python environment, postponing the dataset:
+
+```powershell
+uv run --locked doublecheck-setup --skip-data
+```
+
+Other setup options:
+
+```powershell
+# Verify an existing dataset without network access to Kaggle.
+uv run --locked doublecheck-setup --check-only
+# Use another disk for the dataset (pass that location to the viewers too).
+uv run --locked doublecheck-setup --data-dir D:/datasets/chess
+# Restart a corrupt temporary download (discards its download progress).
+uv run --locked doublecheck-setup --force-download
+```
+
+`--check-only` avoids Kaggle downloads; uv still needs cached packages or network
+access if the environment has not been installed. Setup exits with a nonzero
+status if a dependency, download, or validation check fails. If an existing
+dataset fails validation, move that folder aside and rerun setup (or choose a
+new `--data-dir`). Setup does not overwrite an existing dataset. It checks database
+integrity, required columns, image IDs, and four corner labels per image. It does
+not replace the dataset/license review or training-data preparation in #23/#24.
+
+### Kaggle access
+
+This public dataset normally downloads without credentials. If Kaggle requires
+authentication or consent, sign in on the
+[dataset page](https://www.kaggle.com/datasets/taroshg/chess-pieces-and-board-detection),
+complete any required access steps, then run:
+
+```powershell
+uv run --locked python -c "import kagglehub; kagglehub.login()"
+```
+
+Retry setup afterward. See [KaggleHub authentication](https://github.com/Kaggle/kagglehub#authenticate)
+for token options. Keep credentials out of this repository.
+
+### Development and checks
+
+```powershell
+uv sync --locked --extra dev
+uv run --locked pytest
+```
+
+GitHub Actions runs the environment smoke check, setup tests with tiny local
+fixtures, and viewer CLI checks on Windows and Linux for pull requests and
+pushes to `main`. CI does not download the 16 GB dataset or need Kaggle secrets.
+
+When adding dependencies, use `uv add package-name` and commit both
+`pyproject.toml` and `uv.lock`. Use `uv lock --upgrade` for intentional upgrades
+and rerun the checks. Python 3.11 is the shared version; the package supports
+Python 3.11–3.12. Windows/Linux are checked in CI; macOS is not currently checked.
+
+The standard installation runs TensorFlow on CPU without CUDA configuration.
+For NVIDIA GPU training, follow the
+[TensorFlow installation guide](https://www.tensorflow.org/install/pip) in a
+separate environment. Modern TensorFlow GPU support on Windows requires WSL2.
+
+## View Dataset Annotations
 
 Show the annotations for image `0.png`, which has image ID `0`:
 
 ```powershell
-py scripts/view_annotations.py data/chess-pieces-and-board-detection/dataset.db data/chess-pieces-and-board-detection/data/0.png 0
+uv run --locked python scripts/view_annotations.py data/chess-pieces-and-board-detection/dataset.db data/chess-pieces-and-board-detection/data/0.png 0
 ```
 
 Piece boxes are green and board corners are cyan. The script converts the
@@ -52,14 +139,13 @@ dataset's normalized coordinates into image pixels.
 ## Detect and Straighten the Board
 
 ```powershell
-py -m pip install opencv-python
-py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/edges-0.png
-py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/lines-0.png --lines
-py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/board-0.png --board
-py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/grid-0.png --grid
-py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-0.png --warp
-py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-lines-0.png --warp --lines
-py scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-grid-0.png --warp --grid
+uv run --locked python scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/edges-0.png
+uv run --locked python scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/lines-0.png --lines
+uv run --locked python scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/board-0.png --board
+uv run --locked python scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/grid-0.png --grid
+uv run --locked python scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-0.png --warp
+uv run --locked python scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-lines-0.png --warp --lines
+uv run --locked python scripts/view_edges.py data/chess-pieces-and-board-detection/data/0.png data/warp-grid-0.png --warp --grid
 ```
 
 The script saves an edge map by default. `--lines` draws all straight-line
