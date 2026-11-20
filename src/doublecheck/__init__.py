@@ -1,1 +1,1 @@
-"""Chessboard recognition and game tracking."""
+"""Recognize chess pieces and positions from board images."""
