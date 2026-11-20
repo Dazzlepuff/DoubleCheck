@@ -14,7 +14,7 @@ We will use an existing Kaggle dataset containing approximately 10,000 computer-
 
 **Research Focus:** Object Detection
 
-Our objective is to identify each piece's type, color, and board square. Our research recommends starting with a bounding-box detector because its training targets match the dataset's documented labels. Our team will define the CNN architecture and train it from scratch in TensorFlow/Keras. See [our approach comparison](docs/research.md) for the recommendation and the remaining label checks needed for reliable square mapping.
+Our objective is to identify each piece's type, color, and board square. We trained a bounding-box detector first because its targets match the dataset's annotations. We also trained a cropped-square CNN and compare the two methods on the same boards. See [our approach comparison](docs/research.md) for the trade-offs and label checks.
 
 Our research questions are:
 
@@ -111,7 +111,7 @@ uv sync --locked --extra dev
 uv run --locked pytest
 ```
 
-GitHub Actions runs the environment smoke check, setup tests with tiny local
+GitHub Actions runs the environment smoke check, tests with tiny local
 fixtures, and viewer CLI checks on Windows and Linux for pull requests and
 pushes to `main`. CI does not download the 16 GB dataset or need Kaggle secrets.
 
@@ -135,6 +135,69 @@ uv run --locked python scripts/view_annotations.py data/chess-pieces-and-board-d
 
 Piece boxes are green and board corners are cyan. The script converts the
 dataset's normalized coordinates into image pixels.
+
+## Train and Test the Models
+
+After setup, you can check the loader and make two annotation previews:
+
+```powershell
+uv run --locked python -m doublecheck.data --preview-dir data/training-preview
+```
+
+### Box detector
+
+```powershell
+uv run --locked python -m doublecheck.train
+uv run --locked python -m doublecheck.train --init-model models/chess-detector.keras --output models/chess-detector-finetuned.keras --epochs 3 --limit 800
+uv run --locked python -m doublecheck.evaluate --model models/chess-detector-finetuned.keras --best-class-only --preview-dir data/detection-preview
+```
+
+On Windows with the environment already installed, replace `uv run --locked python`
+with `.\.venv\Scripts\python.exe` if `uv` isn't on your PATH.
+
+The detector trains from scratch on 320×320 RGB images with normalized boxes
+and 12 piece classes. Fine-tuning emphasizes false detections on background.
+Evaluation reports mAP50, precision, and recall. Use `--validation` to pick a
+confidence cutoff before running the held-out evaluation.
+
+### Cropped squares
+
+```powershell
+uv run --locked python -m doublecheck.train_squares --limit 1000 --epochs 5
+uv run --locked python -m doublecheck.train_squares --init-model models/chess-squares.keras --output models/chess-squares-expanded.keras --limit 2500 --epochs 2
+```
+
+The classifier predicts one of 12 pieces or empty. Training derives square
+labels from annotated boxes and board corners and masks ambiguous assignments.
+Both methods use seed 42 and an 8,000 / 1,000 / 1,000 train, validation, and test
+split. The split keeps blocks of 100 consecutive image IDs together. A
+near-duplicate audit is still open in #23. Checkpoints are saved under `models/`,
+which Git ignores along with the dataset and previews in `data/`.
+
+## Read a Chess Position
+
+```powershell
+uv run --locked python scripts/read_position.py data/chess-pieces-and-board-detection/data/254.png --a1 217 400
+```
+
+`--a1 X Y` gives the approximate pixel coordinates of the outer corner of `a1`
+in the original unmirrored photo. OpenCV estimates the grid, and the supplied
+corner sets its orientation. The command prints named squares and FEN piece
+placement. Move history and the other FEN fields require more game information.
+Use `--method boxes` to compare the fine-tuned box detector.
+
+```powershell
+uv run --locked python scripts/compare_positions.py
+```
+
+| Held-out result | Fine-tuned boxes | Cropped squares |
+| --- | ---: | ---: |
+| Square accuracy | 80.4% | 82.1% |
+| Exact placement | 11 / 934 | 9 / 934 |
+
+The comparison uses labeled corners and derived square labels. Exact placement
+counts boards with all 64 derived labels available. Accuracy on independently
+labeled real photos remains open in #29.
 
 ## Detect and Straighten the Board
 
@@ -197,11 +260,11 @@ their fixes.
 
 Our system should take a chessboard image, identify the pieces and their squares, and output a digital board with FEN piece-placement notation. Piece placement alone does not establish whose turn it is or the other game-state fields in a full FEN string.
 
-We will measure piece identification accuracy, correct-square accuracy, and prediction time, with results for each piece class. If we choose a bounding-box detector, we will also report detection precision, recall, and mean Average Precision (mAP). We will compare CNN sizes using the same data splits, image size, training schedule, and evaluation hardware.
+We will measure piece identification accuracy, square accuracy, exact piece placement, and prediction time. For the box detector, we also report detection precision, recall, and mean average precision (mAP). We will compare CNN sizes using the same data splits, image size, training schedule, and evaluation hardware.
 
 ## Project Status
 
-**In Progress - Board detection and alignment are implemented.**
+**In Progress - Board detection and both recognition prototypes are implemented.**
 
 ## Team
 
