@@ -31,3 +31,4 @@ jobs:
       - run: uv run --locked python scripts/view_annotations.py --help
       - run: uv run --locked python scripts/view_edges.py --help
       - run: uv run --locked python scripts/read_position.py --help
+      - run: uv run --locked python scripts/compare_positions.py --help

@@ -12,6 +12,17 @@ from .detector import IMAGE_SIZE, decode_detections
 from .setup import DEFAULT_DATA_DIR
 
 
+def placement_counts(predictions, expected, known, occupied):
+    """Count correct squares, correct pieces, predicted pieces, and exact placements."""
+    correct = predictions == expected
+    return np.stack((
+        (correct & known).sum(axis=-1),
+        (correct & occupied).sum(axis=-1),
+        ((predictions >= 0) & known).sum(axis=-1),
+        correct.all(axis=-1) & known.all(),
+    ), axis=-1)
+
+
 def match_detections(boxes, labels, scores, true_boxes, true_labels):
     """Match same-class boxes at IoU 0.50, higher scores first, one match per piece."""
     matched = np.zeros(len(scores), dtype=bool)

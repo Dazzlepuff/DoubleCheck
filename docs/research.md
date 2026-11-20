@@ -1,6 +1,6 @@
 # Choosing a chess piece detection approach
 
-For [issue #20](https://github.com/Dazzlepuff/DoubleCheck/issues/20).
+Our initial approach comparison for [issue #20](https://github.com/Dazzlepuff/DoubleCheck/issues/20). See the [README](../README.md#reproduce-the-crop-comparison) for the current models and experiment results.
 
 We need to identify each piece's type, color, and square. Our CNN will be built
 from scratch in TensorFlow/Keras. There are three main ways to approach this.

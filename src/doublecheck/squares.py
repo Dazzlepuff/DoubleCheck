@@ -14,19 +14,94 @@ from .position import BOARD_GRID, base_points
 
 TILE_SIZE = 16
 CROP_SIZE = 2 * TILE_SIZE
+CROP_SHAPES = {"legacy": (CROP_SIZE, CROP_SIZE, 3), "warp64": (64, 64, 4), "photo64": (64, 64, 4)}
 EMPTY = len(PIECE_CLASSES)
 CORNER_ORDER = ("a8", "h8", "h1", "a1")
 DEFAULT_SQUARE_MODEL = Path("models/chess-squares-expanded.keras")
+CROP_CHECKPOINTS = {
+    "legacy": DEFAULT_SQUARE_MODEL,
+    "warp64": Path("models/chess-squares-warp64.keras"),
+    "photo64": Path("models/chess-squares-photo64.keras"),
+}
 SQUARE_THRESHOLD = 0.25
 
 
-def square_crops(image, corners):
-    target = (BOARD_GRID + 1) * TILE_SIZE
+def _letterbox(image, mask):
+    size = CROP_SHAPES["photo64"][0]
+    height, width = mask.shape
+    scale = size / max(height, width)
+    resized_width = max(1, round(width * scale))
+    resized_height = max(1, round(height * scale))
+    interpolation = cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR
+    resized = cv2.resize(image, (resized_width, resized_height), interpolation=interpolation)
+    resized_mask = cv2.resize(mask, (resized_width, resized_height), interpolation=cv2.INTER_NEAREST)
+    x = (size - resized_width) // 2
+    # Put all vertical padding above the crop to keep its lower edge anchored.
+    y = size - resized_height
+    result = np.zeros(CROP_SHAPES["photo64"], dtype=np.uint8)
+    result[y:y + resized_height, x:x + resized_width, :3] = resized
+    result[y:y + resized_height, x:x + resized_width, 3] = resized_mask
+    return result
+
+
+def _photo_crop_bounds(square):
+    a, b, c, d = square
+    axes = np.stack(((b - a + c - d) / 2, (d - a + c - b) / 2))
+    major, minor = np.linalg.svd(axes, compute_uv=False)
+    # Use the axis ratio as an approximate cosine of the viewing tilt.
+    # Near top-down views get no extra height.
+    ratio = minor / max(major, 1e-6)
+    tilt = np.sqrt(max(0, 1 - (ratio / 0.92)**2))
+    margin = 0.10 * major
+    side_margin = margin * (1 + tilt)
+    upper_margin = margin + 1.75 * tilt * major
+    left, top = np.floor(square.min(axis=0) - [side_margin, upper_margin]).astype(int)
+    right, bottom = (np.ceil(square.max(axis=0) + [side_margin, margin]) + 1).astype(int)
+    return left, top, right, bottom
+
+
+def _photo_crops(image, corners):
+    rows, cols = np.mgrid[:9, :9]
+    points = np.stack((cols, rows), axis=-1).astype(np.float32)
+    transform = cv2.getPerspectiveTransform(BOARD_GRID, corners)
+    grid = cv2.perspectiveTransform(points.reshape(-1, 1, 2), transform).reshape(9, 9, 2)
+    height, width = image.shape[:2]
+    crops = []
+    for row, col in np.ndindex(8, 8):
+        a, b = grid[row, col], grid[row, col + 1]
+        d, c = grid[row + 1, col], grid[row + 1, col + 1]
+        square = np.array([a, b, c, d])
+        left, top, right, bottom = _photo_crop_bounds(square)
+        x0, y0 = np.clip([left, top], 0, [width, height])
+        x1, y1 = np.clip([right, bottom], 0, [width, height])
+        crop = np.zeros((bottom - top, right - left, 3), dtype=np.uint8)
+        if x1 > x0 and y1 > y0:
+            crop[y0 - top:y1 - top, x0 - left:x1 - left] = image[y0:y1, x0:x1]
+        mask = np.zeros(crop.shape[:2], dtype=np.uint8)
+        cv2.fillConvexPoly(mask, np.rint(square - [left, top]).astype(np.int32), 255)
+        crops.append(_letterbox(crop, mask))
+    return np.stack(crops)
+
+
+def square_crops(image, corners, *, crop_mode="legacy"):
+    """Return 64 crops from a8 through h1 in rank/file order."""
+    size, _, channels = CROP_SHAPES[crop_mode]
+    if crop_mode == "photo64":
+        return _photo_crops(image, corners)
+
+    tile = size // 2
+    target = (BOARD_GRID + 1) * tile
     transform = cv2.getPerspectiveTransform(corners, target)
-    side = 10 * TILE_SIZE
+    side = 10 * tile
     warped = cv2.warpPerspective(image, transform, (side, side))
-    starts = range(TILE_SIZE // 2, 8 * TILE_SIZE, TILE_SIZE)
-    return np.stack([warped[y:y + CROP_SIZE, x:x + CROP_SIZE] for y in starts for x in starts])
+    starts = range(tile // 2, 8 * tile, tile)
+    crops = np.stack([warped[y:y + size, x:x + size] for y in starts for x in starts])
+    if channels == 3:
+        return crops
+    mask = np.zeros((len(crops), size, size, 1), dtype=np.uint8)
+    center = slice(tile // 2, tile // 2 + tile)
+    mask[:, center, center, 0] = 255
+    return np.concatenate((crops, mask), axis=-1)
 
 
 def derived_labels(boxes, labels, image_size, corners):
@@ -66,15 +141,15 @@ def labeled_boards(directory, image_ids):
         yield image, points, labels
 
 
-def square_examples(directory, image_ids):
+def square_examples(directory, image_ids, crop_mode="legacy"):
     for image, corners, labels in labeled_boards(directory, image_ids):
-        yield square_crops(image, corners), labels
+        yield square_crops(image, corners, crop_mode=crop_mode), labels
 
 
-def build_square_model():
+def build_square_model(crop_mode="legacy"):
     layers = tf.keras.layers
     return tf.keras.Sequential([
-        layers.Input((CROP_SIZE, CROP_SIZE, 3), dtype="uint8"),
+        layers.Input(CROP_SHAPES[crop_mode], dtype="uint8"),
         layers.Rescaling(1 / 255),
         layers.Conv2D(16, 3, strides=2, activation="relu"),
         layers.Conv2D(24, 3, strides=2, activation="relu"),
@@ -85,13 +160,20 @@ def build_square_model():
     ], name="chess_square_classifier")
 
 
-def square_predictions(model, image, corners):
-    logits = model(square_crops(image, corners), training=False)
+def load_square_model(path, crop_mode):
+    model = tf.keras.models.load_model(path, compile=False)
+    if model.input_shape[1:] != CROP_SHAPES[crop_mode]:
+        raise ValueError(f"Checkpoint input shape does not match --crop-mode {crop_mode}")
+    return model
+
+
+def square_predictions(model, image, corners, *, crop_mode="legacy"):
+    logits = model(square_crops(image, corners, crop_mode=crop_mode), training=False)
     scores = tf.nn.softmax(logits, axis=1).numpy()
     labels = scores.argmax(axis=1).reshape(8, 8)
     return np.where(labels == EMPTY, -1, labels), scores.max(axis=1).reshape(8, 8)
 
 
-def predict_square_position(model, image, corners, score_threshold=0.0):
-    labels, scores = square_predictions(model, image, corners)
+def predict_square_position(model, image, corners, score_threshold=0.0, *, crop_mode="legacy"):
+    labels, scores = square_predictions(model, image, corners, crop_mode=crop_mode)
     return np.where(scores >= score_threshold, labels, -1)
