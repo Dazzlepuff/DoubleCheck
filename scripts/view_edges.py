@@ -1,22 +1,14 @@
 """Save an edge map, a board preview, or a straightened board image."""
 
 import argparse
-from math import pi
 
 import cv2
 import numpy as np
 
 if __package__:
-    from .board_detection import board_grid, estimate_board, warp_board
+    from .board_detection import board_grid, canny_edges, estimate_board, find_lines, warp_board
 else:
-    from board_detection import board_grid, estimate_board, warp_board
-
-
-def find_lines(edges):
-    lines = cv2.HoughLinesP(
-        edges, 1, pi / 180, threshold=50, minLineLength=40, maxLineGap=10
-    )
-    return () if lines is None else lines.reshape(-1, 2, 2)
+    from board_detection import board_grid, canny_edges, estimate_board, find_lines, warp_board
 
 
 def draw_lines(image, segments):
@@ -69,8 +61,7 @@ def main():
     if gray is None:
         parser.error(f"Could not read image: {args.image}")
 
-    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
-    edges = cv2.Canny(blurred, 50, 150)
+    edges = canny_edges(gray)
     result = edges
     if args.mode or args.warp:
         image = cv2.imread(args.image, cv2.IMREAD_COLOR)

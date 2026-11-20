@@ -1,5 +1,7 @@
 """Estimate the playable board from visible squares and straight segments."""
 
+from math import pi
+
 import cv2
 import numpy as np
 
@@ -7,6 +9,17 @@ import numpy as np
 UNIT_SQUARE = np.float32([(0, 0), (1, 0), (1, 1), (0, 1)])
 BOARD_CORNERS = 8 * UNIT_SQUARE
 SAMPLE_OFFSETS = np.float32([(0.23, 0.23), (0.77, 0.23), (0.23, 0.77), (0.77, 0.77)])
+
+
+def canny_edges(gray):
+    return cv2.Canny(cv2.GaussianBlur(gray, (5, 5), 0), 50, 150)
+
+
+def find_lines(edges):
+    lines = cv2.HoughLinesP(
+        edges, 1, pi / 180, threshold=50, minLineLength=40, maxLineGap=10
+    )
+    return () if lines is None else lines.reshape(-1, 2, 2)
 
 
 def project(points, transform):

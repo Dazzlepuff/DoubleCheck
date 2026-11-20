@@ -1,6 +1,7 @@
 """Show one dataset image with its piece boxes and board corners."""
 
 import argparse
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 
@@ -15,7 +16,7 @@ def main():
     parser.add_argument("--save", type=Path, help="Save the result instead of opening it")
     args = parser.parse_args()
 
-    with sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
         pieces = db.execute(
             "SELECT piece_name, xmin, ymin, xmax, ymax FROM piece WHERE img_id = ?",
             (args.image_id,),
@@ -28,7 +29,8 @@ def main():
     if not pieces and not corners:
         parser.error(f"No annotations found for image ID {args.image_id}")
 
-    image = Image.open(args.image).convert("RGB")
+    with Image.open(args.image) as source:
+        image = source.convert("RGB")
     width, height = image.size
     draw = ImageDraw.Draw(image)
     font = ImageFont.load_default(size=16)
