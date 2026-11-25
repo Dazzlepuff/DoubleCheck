@@ -16,6 +16,20 @@ TILE_SIZE = 16
 CROP_SIZE = 2 * TILE_SIZE
 CROP_SHAPES = {"legacy": (CROP_SIZE, CROP_SIZE, 3), "warp64": (64, 64, 4), "photo64": (64, 64, 4)}
 EMPTY = len(PIECE_CLASSES)
+
+
+def split_square_labels(labels):
+    # Separate occupancy and piece labels for the two square classifiers.
+    labels = np.asarray(labels, dtype=np.int32)
+
+    known = labels >= 0
+    occupied = known & (labels != EMPTY)
+
+    occupancy = np.where(known, occupied.astype(np.int32), -1)
+    pieces = np.where(occupied, labels, -1)
+
+    return occupancy, pieces
+
 CORNER_ORDER = ("a8", "h8", "h1", "a1")
 DEFAULT_SQUARE_MODEL = Path("models/chess-squares-expanded.keras")
 CROP_CHECKPOINTS = {
@@ -159,6 +173,35 @@ def build_square_model(crop_mode="legacy"):
         layers.Dense(EMPTY + 1),
     ], name="chess_square_classifier")
 
+def build_occupancy_model(crop_mode="photo64"):
+    """Build a binary classifier for empty and occupied squares."""
+    layers = tf.keras.layers
+    return tf.keras.Sequential([
+        layers.Input(CROP_SHAPES[crop_mode], dtype="uint8"),
+        layers.Rescaling(1 / 255),
+        layers.Conv2D(16, 3, strides=2, activation="relu"),
+        layers.Conv2D(24, 3, strides=2, activation="relu"),
+        layers.Conv2D(32, 3, activation="relu"),
+        layers.Flatten(),
+        layers.Dense(64, activation="relu"),
+        layers.Dense(2),
+    ], name="chess_occupancy_classifier")
+
+
+def build_piece_model(crop_mode="photo64"):
+    """Build a classifier for the 12 chess piece classes."""
+    layers = tf.keras.layers
+    return tf.keras.Sequential([
+        layers.Input(CROP_SHAPES[crop_mode], dtype="uint8"),
+        layers.Rescaling(1 / 255),
+        layers.Conv2D(16, 3, strides=2, activation="relu"),
+        layers.Conv2D(24, 3, strides=2, activation="relu"),
+        layers.Conv2D(32, 3, activation="relu"),
+        layers.Flatten(),
+        layers.Dense(64, activation="relu"),
+        layers.Dense(EMPTY),
+    ], name="chess_piece_classifier")
+
 
 def load_square_model(path, crop_mode):
     model = tf.keras.models.load_model(path, compile=False)
@@ -176,4 +219,48 @@ def square_predictions(model, image, corners, *, crop_mode="legacy"):
 
 def predict_square_position(model, image, corners, score_threshold=0.0, *, crop_mode="legacy"):
     labels, scores = square_predictions(model, image, corners, crop_mode=crop_mode)
+    return np.where(scores >= score_threshold, labels, -1)
+
+
+def separate_square_predictions(occupancy_model, piece_model, image, corners, *, crop_mode="legacy"):
+    """Predict square occupancy first, then identify pieces on occupied squares."""
+    crops = square_crops(image, corners, crop_mode=crop_mode)
+
+    # Predict whether each square is empty (0) or occupied (1).
+    occupancy_logits = occupancy_model(crops, training=False)
+    occupancy_scores = tf.nn.softmax(occupancy_logits, axis=1).numpy()
+    occupancy_labels = occupancy_scores.argmax(axis=1)
+
+    # Start with -1 for every square. Empty squares need no piece prediction.
+    labels = np.full(64, -1, dtype=np.int32)
+
+    # Keep the occupancy confidence for empty squares.
+    scores = occupancy_scores[:, 0].copy()
+
+    # Only send occupied squares to the piece classifier.
+    occupied_indices = np.flatnonzero(occupancy_labels == 1)
+
+    if len(occupied_indices):
+        piece_logits = piece_model(crops[occupied_indices], training=False)
+        piece_scores = tf.nn.softmax(piece_logits, axis=1).numpy()
+        piece_labels = piece_scores.argmax(axis=1)
+
+        labels[occupied_indices] = piece_labels
+
+        # Combine occupancy and piece confidence for occupied squares.
+        scores[occupied_indices] = (
+            occupancy_scores[occupied_indices, 1] * piece_scores.max(axis=1)
+        )
+
+    return labels.reshape(8, 8), scores.reshape(8, 8)
+
+
+def predict_separate_square_position(
+    occupancy_model, piece_model, image, corners,
+    score_threshold=0.0, *, crop_mode="legacy"
+):
+    """Predict an 8x8 position using separate occupancy and piece models."""
+    labels, scores = separate_square_predictions(
+        occupancy_model, piece_model, image, corners, crop_mode=crop_mode
+    )
     return np.where(scores >= score_threshold, labels, -1)
