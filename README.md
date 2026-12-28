@@ -1,8 +1,23 @@
 # DoubleCheck
 
-DoubleCheck is our CSCI 441/541 project at St. Cloud State University. It uses OpenCV to find the chessboard and TensorFlow/Keras CNNs trained from scratch to identify pieces. The position command prints named squares and FEN piece placement.
+DoubleCheck reads a chessboard image and outputs the piece on each square and the piece-placement field of a FEN string. OpenCV locates the board, and TensorFlow/Keras models classify the squares. The command takes the orientation of a1 as input.
 
-We are studying how accurately the models identify and locate the 12 piece classes on synthetic images and physical boards, and how model size affects accuracy and prediction speed. See our [approach comparison](docs/research.md) and the [GitHub Project](https://github.com/users/Dazzlepuff/projects/2).
+## What the model got right
+
+A single wrong square makes the entire reconstructed position incorrect. We measured both per-square accuracy and the number of boards with all 64 squares correct.
+
+| Final model and evaluation conditions | Square accuracy | Exact boards |
+| --- | ---: | ---: |
+| Combined CNN · synthetic images with labeled corners | 97.93% | 433 / 934 (46.36%) |
+| Split CNN · synthetic images with labeled corners | 97.78% | 425 / 934 |
+| Combined CNN · physical photos with automatic corners | 56.50% | 0 / 306 |
+| Split CNN · physical photos with automatic corners | 55.36% | 0 / 306 |
+
+The synthetic exact-board denominator includes only fully labeled boards. Both physical-photo runs used the supplied a1 orientation. The split model recovered more occupied pieces in those photos, but neither system recovered a complete position. Testing the same photos with labeled corners would help isolate localization error from recognition error.
+
+The commands in the [crop comparison](#reproduce-the-pilot-crop-comparison) reproduce an earlier pilot. The final benchmark used separate runs.
+
+[Inspect corner detection](docs/debug/board-corners/README.md) · [Read the prediction code](src/doublecheck/position.py) · [Compare approaches](docs/research.md)
 
 ## Setup
 
@@ -45,7 +60,7 @@ Training uses seed 42 and splits the 10,000 boards into 8,000 training, 1,000 va
 
 For the box detector, run `uv run --locked python -m doublecheck.train`. Use `--init-model models/chess-detector.keras --output models/chess-detector-finetuned.keras --epochs 3 --limit 800` to fine-tune, then use `--method boxes` with `read_position.py`. The command gives piece placement from a single photo. Move history and the other FEN fields require game information.
 
-## Reproduce the crop comparison
+## Reproduce the pilot crop comparison
 
 ```powershell
 uv run --locked python -m doublecheck.train_squares --crop-mode warp64 --epochs 3 --limit 600 --output models/crop64-pilot/warp64.keras
@@ -62,7 +77,7 @@ uv run --locked python @comparison --warp-threshold 0.20 --square-threshold 0.30
 | Exact placement | 2 / 934 | 12 / 934 |
 | Crop and inference time per board | 10 ms | 22 ms |
 
-Both models trained on the same 600 boards for three epochs. Confidence cutoffs came from validation. The held-out comparison uses labeled corners and square labels derived from boxes. Exact placement requires all 64 derived labels and all 64 predictions to agree. Timings include preprocessing and model inference on the local machine. End-to-end testing on independently labeled physical-board photos is tracked in [#29](https://github.com/Dazzlepuff/DoubleCheck/issues/29).
+Both models trained on the same 600 boards for three epochs. Confidence cutoffs came from validation. The held-out comparison uses labeled corners and square labels derived from boxes. Exact placement requires all 64 derived labels and all 64 predictions to agree. Timings include preprocessing and model inference on the local machine. See the final results above for the separate physical-photo evaluation.
 
 `compare_positions.py` without `--warp-model` compares the box detector with a selected square model. Use `uv run --locked python -m doublecheck.evaluate` for box-level mAP, precision, and recall.
 
@@ -75,6 +90,6 @@ uv run --locked pytest
 
 CI runs on Windows and Linux using small local fixtures. Commit both `pyproject.toml` and `uv.lock` when changing dependencies.
 
-## Team
+## Team and evaluation
 
-Jay Bhatia, Ashley Bui, Owen Chilson, David Devney, and Sahar Atie.
+Jay Bhatia, Ashley Bui, Owen Chilson, David Devney and Sahar Atie developed DoubleCheck at St. Cloud State University. The final benchmark figures come from the team’s project report.
