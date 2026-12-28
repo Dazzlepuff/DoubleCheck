@@ -1,5 +1,7 @@
 # DoubleCheck
 
+How well does a model trained on rendered chessboards recognize a real chess set? We built DoubleCheck to study that transfer and to understand where a more diverse training set could help. We trained two neural network designs on synthetic images and tested them on both held-out renders and smartphone photos from [ChessReD](https://doi.org/10.4121/99b5c721-280b-450b-b058-b2900b69a90f.v2).
+
 DoubleCheck reads a chessboard image and outputs the piece on each square and the piece-placement field of a FEN string. OpenCV locates the board, and TensorFlow/Keras models classify the squares. The command takes the orientation of a1 as input.
 
 ## What the model got right
@@ -13,7 +15,15 @@ A single wrong square makes the entire reconstructed position incorrect. We meas
 | Combined CNN · physical photos with automatic corners | 56.50% | 0 / 306 |
 | Split CNN · physical photos with automatic corners | 55.36% | 0 / 306 |
 
-The synthetic exact-board denominator includes only fully labeled boards. Both physical-photo runs used the supplied a1 orientation. The split model recovered more occupied pieces in those photos, but neither system recovered a complete position. Testing the same photos with labeled corners would help isolate localization error from recognition error.
+We trained on 8,000 rendered boards, reserved 1,000 for validation and tested on another 1,000. Of those test boards, 934 had labels for every square and qualified for exact-board scoring. Neither model trained on ChessReD photos. For the 306-photo test, we supplied the orientation of a1 and let OpenCV estimate the grid.
+
+## What transferred to real photos?
+
+Both models classified nearly 98% of scored squares on renders. On physical boards, the combined model correctly placed 1,162 of 6,294 pieces (18.46% recall). The split model placed 1,320 (20.97% recall). Predicting every square as empty would score 67.86% square accuracy on those photos while missing every piece. That makes piece recall and exact boards especially useful for interpreting the photo results.
+
+Changing the model architecture alone left a large gap between renders and photos. That gap points to a need for more varied training and evaluation data, including different chess sets, lighting, camera angles and partially obscured pieces. The photo test also used automatic corner detection where the synthetic test supplied corners. A grid error can shift several crops at once, so we cannot attribute the entire gap to training data.
+
+**Next experiment.** Compare a model trained on renders alone with one trained on renders and varied physical sets. Hold out entire chess sets for testing. Score the same photos with labeled and automatically detected corners to separate recognition errors from grid errors.
 
 The commands in the [crop comparison](#reproduce-the-pilot-crop-comparison) reproduce an earlier pilot. The final benchmark used separate runs.
 
