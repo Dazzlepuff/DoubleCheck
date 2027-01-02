@@ -1,0 +1,17 @@
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1795563257.974751    6446 gpu_bfc_allocator.cc:47] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was false.
+Evaluating 1,000 held-out test images at IoU 0.50
+black_bishop AP50: 25.3% (1,547 labels)
+  black_king AP50: 44.3% (1,459 labels)
+black_knight AP50: 18.5% (1,511 labels)
+  black_pawn AP50: 63.0% (1,537 labels)
+ black_queen AP50: 35.2% (1,526 labels)
+  black_rook AP50: 35.1% (1,535 labels)
+white_bishop AP50: 14.8% (1,419 labels)
+  white_king AP50: 24.5% (1,435 labels)
+white_knight AP50: 17.1% (1,391 labels)
+  white_pawn AP50: 31.9% (1,447 labels)
+ white_queen AP50: 23.8% (1,461 labels)
+  white_rook AP50: 22.5% (1,468 labels)
+mAP50: 29.7% (up to 100 detections per image)
+At score 0.25: precision 13.0%, recall 66.1% (11,729 matches, 90,128 predictions, 17,736 labels)
